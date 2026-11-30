@@ -80,7 +80,7 @@ dans l'ordre :
    encodage UTF-8 console) — copie `profile.workstation.ps1` et l'ajoute en
    dot-source dans `$PROFILE` (sans écraser les persos locales)
 9. Pose le **lancement des applis à l'ouverture de session** (IntelliJ, Chrome,
-   Outlook, Teams, OneNote, Marvin) — copie `launch-apps.ps1` dans
+   Outlook, Teams, Marvin) — copie `launch-apps.ps1` dans
    `%LOCALAPPDATA%\StartupApps\` + raccourci « Lancer mes applis » dans
    `shell:startup`
 10. Configure `CLAUDE_CODE_GIT_BASH_PATH`
@@ -391,7 +391,7 @@ ALTER USER postgres WITH PASSWORD '<nouveau_mdp>';
 - `launch-apps.ps1` (versionné) copié vers `%LOCALAPPDATA%\StartupApps\`, lancé par
   le raccourci `shell:startup\Lancer mes applis.lnk` (`powershell.exe` caché,
   `-ExecutionPolicy Bypass`).
-- Lance IntelliJ, Chrome, Outlook (le **nouveau**, pas le classique), Teams, OneNote et
+- Lance IntelliJ, Chrome, Outlook (le **nouveau**, pas le classique), Teams et
   Marvin en les cherchant **par nom** dans le menu Démarrer : d'abord le raccourci
   `.lnk` (applis Win32), sinon l'AUMID via `Get-StartApps` + `shell:AppsFolder` (applis
   Store : Teams, nouvel Outlook). Aucun chemin codé en dur, donc insensible aux montées

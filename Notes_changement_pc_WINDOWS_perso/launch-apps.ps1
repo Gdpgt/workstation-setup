@@ -19,7 +19,6 @@ $apps = @(
     @{ Name = 'Google Chrome'; Pattern = '^Google Chrome$' }
     @{ Name = 'Outlook'; Pattern = '^Outlook$'; Store = $true }
     @{ Name = 'Microsoft Teams'; Pattern = '^Microsoft Teams$'; Store = $true }
-    @{ Name = 'OneNote'; Pattern = '^OneNote$' }
     @{ Name = 'Marvin'; Pattern = '^Marvin$' }
 )
 
