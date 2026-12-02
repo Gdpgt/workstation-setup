@@ -403,9 +403,12 @@ ALTER USER postgres WITH PASSWORD '<nouveau_mdp>';
 - Appli absente (ex. Marvin pas encore installé) → ligne dans
   `%LOCALAPPDATA%\StartupApps\launch-apps.log`, les autres se lancent quand même.
 - Modifier la liste : éditer `$apps` dans `launch-apps.ps1` puis relancer `setup.ps1`.
-- Limites : ne restaure ni les onglets (régler Chrome sur « Continuer là où je me suis
-  arrêté »), ni le placement des fenêtres sur les bureaux virtuels (pas d'API publique).
-  Chrome déjà ouvert → une fenêtre en plus.
+- Chrome n'est lancé **que s'il ne tourne pas déjà** (`SkipIfRunning`) : normalement
+  Windows l'a déjà rouvert avec ses fenêtres et onglets (applis redémarrables + Chrome
+  sur « Continuer là où je me suis arrêté »), et le relancer ouvrirait une fenêtre vide.
+  Le script ne sert que de filet de sécurité si ce mécanisme n'a pas joué.
+- Limites : ne restaure ni les onglets (c'est Chrome qui s'en charge), ni le placement
+  des fenêtres sur les bureaux virtuels (pas d'API publique).
 
 ### Manuel (non scriptable)
 
