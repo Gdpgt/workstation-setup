@@ -18,7 +18,7 @@ $apps = @(
     @{ Name = 'IntelliJ IDEA'; Pattern = '^IntelliJ IDEA \d' }
     @{ Name = 'Google Chrome'; Pattern = '^Google Chrome$'; SkipIfRunning = 'chrome' }
     @{ Name = 'Outlook'; Pattern = '^Outlook$'; Store = $true }
-    @{ Name = 'Microsoft Teams'; Pattern = '^Microsoft Teams$'; Store = $true }
+    @{ Name = 'Microsoft Teams'; Pattern = '^Microsoft Teams$'; Store = $true; SkipIfRunning = 'ms-teams' }
     @{ Name = 'Marvin'; Pattern = '^Marvin$' }
 )
 
@@ -53,8 +53,9 @@ function Get-StartAppsReady {
 
 # Store = $true : pas de recherche .lnk, sinon un raccourci "Outlook" d'un Office
 # classique serait lance a la place du nouvel Outlook.
-# SkipIfRunning : Chrome est deja rouvert par Windows avec ses onglets ; le relancer
-# ouvrirait une fenetre vide. On ne le lance qu'en filet de securite.
+# SkipIfRunning : appli deja lancee par Windows (Chrome rouvert avec ses onglets,
+# Teams coche dans "Applications de demarrage") ; la relancer ouvrirait une fenetre
+# en plus. Le script ne sert alors que de filet de securite.
 foreach ($app in $apps) {
     if ($app.SkipIfRunning -and (Get-Process -Name $app.SkipIfRunning -ErrorAction SilentlyContinue)) {
         continue

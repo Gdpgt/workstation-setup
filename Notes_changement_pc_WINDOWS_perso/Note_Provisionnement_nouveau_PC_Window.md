@@ -403,10 +403,11 @@ ALTER USER postgres WITH PASSWORD '<nouveau_mdp>';
 - Appli absente (ex. Marvin pas encore installé) → ligne dans
   `%LOCALAPPDATA%\StartupApps\launch-apps.log`, les autres se lancent quand même.
 - Modifier la liste : éditer `$apps` dans `launch-apps.ps1` puis relancer `setup.ps1`.
-- Chrome n'est lancé **que s'il ne tourne pas déjà** (`SkipIfRunning`) : normalement
-  Windows l'a déjà rouvert avec ses fenêtres et onglets (applis redémarrables + Chrome
-  sur « Continuer là où je me suis arrêté »), et le relancer ouvrirait une fenêtre vide.
-  Le script ne sert que de filet de sécurité si ce mécanisme n'a pas joué.
+- Chrome et Teams ne sont lancés **que s'ils ne tournent pas déjà** (`SkipIfRunning`) :
+  normalement Windows les a déjà démarrés (Chrome rouvert avec ses fenêtres et onglets
+  via les applis redémarrables + « Continuer là où je me suis arrêté » ; Teams coché
+  dans Paramètres → Applications → Démarrage), et les relancer ouvrirait une fenêtre
+  en plus. Le script ne sert que de filet de sécurité si ces mécanismes n'ont pas joué.
 - Limites : ne restaure ni les onglets (c'est Chrome qui s'en charge), ni le placement
   des fenêtres sur les bureaux virtuels (pas d'API publique).
 
