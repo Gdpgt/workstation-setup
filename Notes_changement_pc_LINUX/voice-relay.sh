@@ -1,0 +1,19 @@
+#!/usr/bin/env bash
+set -euo pipefail
+host=${1:-devbox}
+remote() { ssh -o BatchMode=yes -o ConnectTimeout=5 "$host" "$@"; }
+
+mapfile -t sessions < <(remote tmux list-sessions -F "'#{session_name}'")
+(( ${#sessions[@]} )) || { echo "Aucune session tmux sur $host" >&2; exit 1; }
+PS3="Session : "
+select session in "${sessions[@]}"; do [[ -n "$session" ]] && break; done
+
+mapfile -t windows < <(remote tmux list-windows -t "$(printf '%q' "$session")" \
+  -F "'#{window_index}  #{window_name}  (#{pane_current_command})'")
+PS3="Fenêtre : "
+select window in "${windows[@]}"; do [[ -n "$window" ]] && break; done
+
+export VOICE_HOST=$host VOICE_TARGET="$session:${window%% *}"
+echo "Dictée → $VOICE_HOST $VOICE_TARGET"
+mkdir -p ~/voice-relay && cd ~/voice-relay
+VISUAL="$HOME/.local/bin/voice-to-tmux" EDITOR="$HOME/.local/bin/voice-to-tmux" exec claude

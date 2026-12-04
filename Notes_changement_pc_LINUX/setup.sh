@@ -119,6 +119,9 @@ DNF_PACKAGES=(
     # --- Sauvegarde ---
     'restic'             # utilise par backup-home.sh (alias 'backup-home')
 
+    # --- Dictee vocale vers devbox ---
+    'wl-clipboard'       # secours presse-papier de voice-to-tmux.sh
+
     # --- Steam (necessite RPM Fusion nonfree) ---
     'steam'
 
@@ -1328,6 +1331,21 @@ EOF
     log_ok "backup-home ajoute (reload : source ~/.bashrc)"
 }
 
+# 'voice-relay' : dictee /voice dans un Claude local, Ctrl+G pousse le texte dans
+# une fenetre tmux de devbox (Remote-SSH n'a pas de micro). Liens dans ~/.local/bin
+# vers le depot : un git pull suffit a mettre a jour.
+
+configure_voice_relay() {
+    section "Dictee vocale vers devbox (voice-relay)"
+
+    local src="$HOME/code/workstation-setup/Notes_changement_pc_LINUX"
+    local bin="$HOME/.local/bin"
+    mkdir -p "$bin"
+    ln -sfn "$src/voice-relay.sh" "$bin/voice-relay"
+    ln -sfn "$src/voice-to-tmux.sh" "$bin/voice-to-tmux"
+    log_ok "voice-relay et voice-to-tmux lies dans ~/.local/bin"
+}
+
 # ============================================================
 # Detection GPU/CPU (vendor) + paquets hardware adaptes
 # ============================================================
@@ -2117,6 +2135,7 @@ main() {
     configure_db_aliases
     configure_vpn_aliases
     configure_backup_alias
+    configure_voice_relay
     configure_hardware_optimization
     configure_keyboard
     configure_fingerprint

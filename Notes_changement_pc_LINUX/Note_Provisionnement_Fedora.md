@@ -209,6 +209,42 @@ chiffré (clés rclone crypt dans Bitwarden), puis
 
 ---
 
+## Dictée vocale vers devbox (`voice-relay`)
+
+En VS Code Remote-SSH, le terminal tourne sur devbox, qui n'a pas de micro : `/voice`
+y est inutilisable. `voice-relay` fait la dictée dans un Claude **local** et pousse le
+texte dans le prompt du Claude distant, dans la fenêtre tmux choisie.
+
+```bash
+voice-relay            # menu : session tmux puis fenêtre sur devbox
+voice-relay <hôte>     # autre machine que devbox
+```
+
+1. Lancer dans un terminal **local** : terminal Fedora, ou dans VS Code
+   `Ctrl+Shift+P` → « Terminal: Create New Integrated Terminal (Local) ».
+2. Choisir la session puis la fenêtre (index, nom, commande en cours).
+3. Dans le Claude local : `/voice`, dicter, puis **Ctrl+G** → le texte arrive dans le
+   prompt distant, **non validé** (relire puis Entrée côté VS Code).
+4. Pour changer de cible : `/exit` et relancer. Rien ne reste sur devbox.
+
+Fonctionnement :
+
+- Ctrl+G ouvre le prompt dans `$VISUAL`/`$EDITOR`. `voice-relay.sh` lance Claude avec
+  pour « éditeur » `voice-to-tmux.sh`, et lui transmet la cible via `VOICE_HOST` /
+  `VOICE_TARGET`.
+- `voice-to-tmux.sh` envoie le texte **par stdin** (`tmux load-buffer -`) puis
+  `paste-buffer -p` (bracketed paste : un retour à la ligne ne valide pas), et vide le
+  fichier → prompt local vidé. Si ssh échoue : copie dans le presse-papier (`wl-copy`).
+- Installé par `configure_voice_relay` : liens `~/.local/bin/voice-relay` et
+  `voice-to-tmux` vers le dépôt (un `git pull` suffit à mettre à jour).
+
+**Piège ssh** : `ssh hôte cmd args` recolle les arguments en une chaîne relue par le
+shell distant. Un format tmux `'#{session_name}'` y arrive sans guillemets et `#` y
+ouvre un commentaire (`-F expects an argument`). D'où le double quoting
+`"'#{session_name}'"`, et le texte dicté passé par stdin plutôt qu'en argument.
+
+---
+
 ## Provisionner avec Claude Code (boucle de réparation)
 
 Le bootstrap installe Claude Code pour qu'il **corrige les erreurs du provisioning
@@ -1196,6 +1232,12 @@ différente (`--add-repo` au lieu de `addrepo`). À adapter si besoin.
 ---
 
 ## Changelog du script
+
+- **2026-12-04** — Dictée vocale vers devbox (`voice-relay`) :
+  - **Nouveaux `voice-relay.sh` / `voice-to-tmux.sh`** + `configure_voice_relay`
+    (liens dans `~/.local/bin`). `wl-clipboard` ajouté aux paquets dnf.
+  - Testé sur machine réelle : menu, envoi dans `yoga-app:4`, accents et apostrophes.
+    Fonction exécutée isolément, pas via un run complet de `setup.sh`.
 
 - **2026-10-19** — Exit node Tailscale à la demande :
   - **Nouveau `configure_vpn_aliases`** : alias `vpn-on` (`tailscale set
