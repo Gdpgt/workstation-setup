@@ -1,19 +1,21 @@
 <#
 .SYNOPSIS
-    "Editeur" Ctrl+G de voice-relay (via voice-to-tmux.cmd) : pousse le prompt dans la fenetre tmux cible.
+    Pousse un prompt de voice-relay dans la fenetre tmux $env:VOICE_TARGET.
 .DESCRIPTION
-    Recoit le chemin du fichier temporaire du prompt. Le texte part par stdin
-    (tmux load-buffer -), jamais en argument : pas de souci de quoting. Le fichier
-    temp est reecrit en UTF-8 sans BOM et passe en octets bruts a ssh, car le pipe
-    natif de PowerShell 5.1 re-encode en ASCII (accents perdus).
+    Deux usages :
+      -Path <fichier>  "editeur" Ctrl+G (via voice-to-tmux.cmd) : envoie puis vide
+                       le fichier -> le prompt local est vide.
+      -Hook            hook UserPromptSubmit (JSON sur stdin) : envoie puis bloque
+                       le prompt (exit 2), il ne part pas au modele local.
+    Le texte part par stdin (tmux load-buffer -), jamais en argument : pas de souci
+    de quoting. Il est reecrit en UTF-8 sans BOM dans un fichier temp passe en
+    octets bruts a ssh, car le pipe natif de PowerShell 5.1 re-encode en ASCII.
     Echec (pas de cible, ssh KO) -> texte copie dans le presse-papier.
-    Le fichier est vide a la fin -> le prompt local est vide.
 #>
-param([Parameter(Mandatory)][string]$Path)
-
-$text = [IO.File]::ReadAllText($Path)
-if (-not $text.Trim()) { exit 0 }
-$text = ($text -replace "`r`n", "`n").TrimEnd("`r", "`n")
+param(
+    [Parameter(Mandatory, ParameterSetName = 'Editor')][string]$Path,
+    [Parameter(Mandatory, ParameterSetName = 'Hook')][switch]$Hook
+)
 
 function Send-ToTmux([string]$Text, [string]$Target, [string]$HostName) {
     if (-not $Target -or $Target.Contains('"')) { return $false }
@@ -33,14 +35,35 @@ function Send-ToTmux([string]$Text, [string]$Target, [string]$HostName) {
     }
 }
 
-$hostName = if ($env:VOICE_HOST) { $env:VOICE_HOST } else { 'devbox' }
-if (-not (Send-ToTmux $text $env:VOICE_TARGET $hostName)) {
-    try {
-        Set-Clipboard -Value $text
-    } catch {
-        Write-Warning "Envoi tmux et presse-papier impossibles : prompt conserve. $_"
-        exit 1
+# Retourne $false si le texte n'a pu aller ni dans tmux ni dans le presse-papier.
+function Send-OrCopy([string]$Text) {
+    $Text = ($Text -replace "`r`n", "`n").TrimEnd("`r", "`n")
+    $hostName = if ($env:VOICE_HOST) { $env:VOICE_HOST } else { 'devbox' }
+    if (Send-ToTmux $Text $env:VOICE_TARGET $hostName) {
+        [Console]::Error.WriteLine("Envoye -> $env:VOICE_TARGET")
+        return $true
     }
-    Write-Warning 'Envoi tmux impossible : texte copie dans le presse-papier.'
+    try {
+        Set-Clipboard -Value $Text
+        [Console]::Error.WriteLine('Envoi tmux impossible : texte copie dans le presse-papier.')
+        return $true
+    } catch {
+        [Console]::Error.WriteLine("Envoi tmux et presse-papier impossibles : $_")
+        return $false
+    }
 }
+
+if ($Hook) {
+    # stdin lu en UTF-8 explicite : l'encodage console (page OEM) casserait les accents.
+    $reader = New-Object IO.StreamReader([Console]::OpenStandardInput(), (New-Object Text.UTF8Encoding $false))
+    $prompt = ($reader.ReadToEnd() | ConvertFrom-Json).prompt
+    # Prompt vide ou commande (/exit, /voice...) : laisse passer.
+    if (-not $prompt -or -not $prompt.Trim() -or $prompt.StartsWith('/')) { exit 0 }
+    # Echec total : on laisse passer plutot que de perdre la dictee.
+    if (Send-OrCopy $prompt) { exit 2 } else { exit 0 }
+}
+
+$text = [IO.File]::ReadAllText($Path)
+if (-not $text.Trim()) { exit 0 }
+if (-not (Send-OrCopy $text)) { exit 1 }
 [IO.File]::WriteAllText($Path, '')

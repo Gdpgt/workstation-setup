@@ -211,8 +211,10 @@ marche depuis cmd, Windows PowerShell et pwsh, sans profil à modifier. Relancer
 1. Ouvrir un terminal **local** : dans la fenêtre Remote-SSH, `Ctrl+Shift+P` →
    « Terminal: Create New Integrated Terminal (Local) ».
 2. `voice-relay` (ou `voice-relay <hôte>`), choisir la session puis la fenêtre.
-3. Dans le Claude local : `/voice`, dicter, puis **Ctrl+G** → le texte arrive dans le
-   prompt distant, **non validé**. Si ssh échoue, il est copié dans le presse-papier.
+3. Dans le Claude local (dictée déjà active, **mode tap**) : **Espace** une fois,
+   parler, **Espace** à nouveau → le texte arrive dans le prompt distant, **non
+   validé**. Moins de 3 mots : valider avec Entrée. **Ctrl+G** marche aussi. Si ssh
+   échoue, le texte est copié dans le presse-papier.
 4. Changer de cible : `/exit` et relancer.
 
 Spécificités Windows :
@@ -220,6 +222,12 @@ Spécificités Windows :
 - Les `.cmd` lancent **pwsh 7** s'il est présent, sinon Windows PowerShell 5.1.
   Les `.ps1` ont des noms distincts des `.cmd` : `voice-relay` ne résout que le
   `.cmd` (sinon PowerShell pourrait prendre le `.ps1` et buter sur l'execution policy).
+- Même principe que Fedora : `claude --settings <fichier>` (écrit dans
+  `%LOCALAPPDATA%\VoiceRelay\session\settings.json`, fichier plutôt que JSON en
+  argument car PS 5.1 casse les guillemets des arguments natifs) active le mode tap
+  et le hook `UserPromptSubmit` = `Send-VoiceToTmux.ps1 -Hook`, qui envoie le prompt
+  vers tmux puis le bloque (exit 2). Chemin du hook en `/` : il peut être lancé par
+  Git Bash comme par cmd.
 - `$EDITOR` = `voice-to-tmux.cmd`, nom nu résolu via le PATH : ni espace, ni
   argument, ni backslash à interpréter par le shell qui lance l'éditeur.
 - Scripts `.ps1` en **ASCII** : Windows PowerShell 5.1 lit l'UTF-8 sans BOM en ANSI.
@@ -588,6 +596,9 @@ de wipe.
   - **Non testé sur Windows** au moment de l'écriture (écrit depuis Fedora) : premier
     essai sur le PC pro. Point à confirmer : Claude Code lance bien
     `voice-to-tmux.cmd` comme `$EDITOR` et attend sa fin.
+  - **Mode tap + hook `UserPromptSubmit`** (`Send-VoiceToTmux.ps1 -Hook`) : Espace pour
+    démarrer/arrêter, le prompt validé part vers tmux au lieu du modèle local.
+    Version Linux testée ; version Windows non testée (shell qui lance le hook).
 
 - **2026-11-24** — Applis au démarrage de session :
   - **Nouveau `launch-apps.ps1`** + section « Applis au demarrage » dans `setup.ps1` :

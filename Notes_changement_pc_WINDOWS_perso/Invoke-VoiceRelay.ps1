@@ -57,7 +57,25 @@ $env:VISUAL = $editor
 $env:EDITOR = $editor
 Write-Host "Dictee -> $env:VOICE_HOST $env:VOICE_TARGET"
 
-$workDir = Join-Path $HOME 'voice-relay'
+# Dossier de travail hors du profil visible : Claude n'y lit ni n'y ecrit rien d'utile.
+$workDir = Join-Path $env:LOCALAPPDATA 'VoiceRelay\session'
 New-Item -ItemType Directory -Path $workDir -Force | Out-Null
 Set-Location $workDir
-& claude
+
+# Reglages propres a cette session (--settings) : mode tap, et hook qui envoie
+# chaque prompt valide vers tmux au lieu du modele local. Ctrl+G reste dispo.
+# Chemin en slashes : le hook peut etre lance par bash (Git Bash) ou cmd.
+# Fichier plutot que JSON en argument : PS 5.1 casse les guillemets des args natifs.
+$psExe = if (Get-Command pwsh -ErrorAction SilentlyContinue) { 'pwsh' } else { 'powershell' }
+$hookScript = (Join-Path $PSScriptRoot 'Send-VoiceToTmux.ps1') -replace '\\', '/'
+$settings = @{
+    voice = @{ enabled = $true; mode = 'tap' }
+    hooks = @{ UserPromptSubmit = @(@{ hooks = @(@{
+        type    = 'command'
+        command = "$psExe -NoProfile -ExecutionPolicy Bypass -File `"$hookScript`" -Hook"
+    }) }) }
+}
+$settingsFile = Join-Path $workDir 'settings.json'
+[IO.File]::WriteAllText($settingsFile, ($settings | ConvertTo-Json -Depth 8),
+    (New-Object Text.UTF8Encoding $false))
+& claude --settings $settingsFile
