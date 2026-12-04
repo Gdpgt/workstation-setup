@@ -15,5 +15,15 @@ select window in "${windows[@]}"; do [[ -n "$window" ]] && break; done
 
 export VOICE_HOST=$host VOICE_TARGET="$session:${window%% *}"
 echo "Dictée → $VOICE_HOST $VOICE_TARGET"
-mkdir -p ~/voice-relay && cd ~/voice-relay
-VISUAL="$HOME/.local/bin/voice-to-tmux" EDITOR="$HOME/.local/bin/voice-to-tmux" exec claude
+# Dossier de travail hors du home visible : Claude n'y lit ni n'y ecrit rien d'utile.
+workdir="${XDG_STATE_HOME:-$HOME/.local/state}/voice-relay"
+mkdir -p "$workdir" && cd "$workdir"
+
+# Reglages propres a cette session (--settings) : mode tap, et hook qui envoie
+# chaque prompt valide vers tmux au lieu du modele local. Ctrl+G reste dispo.
+relay="$HOME/.local/bin/voice-to-tmux"
+settings=$(jq -n --arg cmd "$relay --hook" '{
+  voice: {enabled: true, mode: "tap"},
+  hooks: {UserPromptSubmit: [{hooks: [{type: "command", command: $cmd}]}]}
+}')
+VISUAL="$relay" EDITOR="$relay" exec claude --settings "$settings"

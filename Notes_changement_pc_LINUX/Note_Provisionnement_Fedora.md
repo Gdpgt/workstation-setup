@@ -223,18 +223,28 @@ voice-relay <hôte>     # autre machine que devbox
 1. Lancer dans un terminal **local** : terminal Fedora, ou dans VS Code
    `Ctrl+Shift+P` → « Terminal: Create New Integrated Terminal (Local) ».
 2. Choisir la session puis la fenêtre (index, nom, commande en cours).
-3. Dans le Claude local : `/voice`, dicter, puis **Ctrl+G** → le texte arrive dans le
-   prompt distant, **non validé** (relire puis Entrée côté VS Code).
+3. Dans le Claude local (dictée déjà active, **mode tap**) : **Espace** une fois,
+   parler, **Espace** à nouveau → le texte arrive dans le prompt distant, **non
+   validé** (relire puis Entrée côté VS Code). Moins de 3 mots : la dictée n'est
+   pas envoyée seule, valider avec Entrée. Texte tapé au clavier + Entrée : idem.
+   **Ctrl+G** marche toujours (envoie le prompt en cours sans le valider localement).
 4. Pour changer de cible : `/exit` et relancer. Rien ne reste sur devbox.
 
 Fonctionnement :
 
-- Ctrl+G ouvre le prompt dans `$VISUAL`/`$EDITOR`. `voice-relay.sh` lance Claude avec
-  pour « éditeur » `voice-to-tmux.sh`, et lui transmet la cible via `VOICE_HOST` /
-  `VOICE_TARGET`.
+- `voice-relay.sh` lance Claude avec des réglages propres à cette session
+  (`claude --settings '<json>'`, rien d'écrit dans `~/.claude`) : dictée en mode
+  `tap`, et un hook **`UserPromptSubmit`** = `voice-to-tmux --hook`. Le hook envoie
+  chaque prompt validé vers tmux puis le **bloque** (exit 2) : il ne part jamais au
+  modèle local, et le prompt local est vidé. Les commandes `/…` passent.
+- En mode tap, le 2ᵉ appui sur Espace **valide** le prompt (≥ 3 mots) : sans le hook,
+  la dictée partirait au Claude local.
+- Ctrl+G ouvre le prompt dans `$VISUAL`/`$EDITOR` = `voice-to-tmux` (même envoi).
+  La cible passe par `VOICE_HOST` / `VOICE_TARGET`, hérités par le hook et l'éditeur.
+- Dossier de travail : `~/.local/state/voice-relay` (XDG), pas un dossier visible
+  du home.
 - `voice-to-tmux.sh` envoie le texte **par stdin** (`tmux load-buffer -`) puis
-  `paste-buffer -p` (bracketed paste : un retour à la ligne ne valide pas), et vide le
-  fichier → prompt local vidé. Si ssh échoue : copie dans le presse-papier (`wl-copy`).
+  `paste-buffer -p` (bracketed paste : un retour à la ligne ne valide pas). Si ssh échoue : copie dans le presse-papier (`wl-copy`).
 - Installé par `configure_voice_relay` : liens `~/.local/bin/voice-relay` et
   `voice-to-tmux` vers le dépôt (un `git pull` suffit à mettre à jour).
 
@@ -1257,6 +1267,9 @@ différente (`--add-repo` au lieu de `addrepo`). À adapter si besoin.
     (liens dans `~/.local/bin`). `wl-clipboard` ajouté aux paquets dnf.
   - Testé sur machine réelle : menu, envoi dans `yoga-app:4`, accents et apostrophes.
     Fonction exécutée isolément, pas via un run complet de `setup.sh`.
+  - **Mode tap + hook `UserPromptSubmit`** (`voice-to-tmux --hook`) : Espace pour
+    démarrer/arrêter, le prompt validé part vers tmux au lieu du modèle local. Testé
+    avec `claude -p --settings` (prompt bloqué, texte arrivé dans tmux).
 
 - **2026-10-19** — Exit node Tailscale à la demande :
   - **Nouveau `configure_vpn_aliases`** : alias `vpn-on` (`tailscale set
