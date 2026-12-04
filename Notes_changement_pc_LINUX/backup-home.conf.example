@@ -1,0 +1,17 @@
+# Parametres de backup-home.sh — a copier en ~/.config/backup-home.conf
+# Les vraies valeurs sont dans Bitwarden (entree « restic backup-home »).
+# Ne jamais versionner le fichier reel : il decrit l'infra du homelab.
+
+# Serveur qui heberge le HDD de sauvegarde (cle SSH sans mot de passe requise)
+PVE_HOST=root@mon-serveur
+
+# Point de montage du HDD et hook qui le deverrouille (job-init) / demonte (job-abort)
+PVE_MOUNT=/mnt/mon-hdd
+PVE_HOOK=/usr/local/bin/mon-hook.sh
+
+# Depot restic sur le HDD
+REPO_PATH=/mnt/mon-hdd/restic-workstation
+
+# Copie cloud, faite par rclone sur le serveur
+CLOUD_REMOTE=mon-remote-chiffre:restic-workstation
+PVE_RCLONE_CONFIG=/root/.config/rclone/rclone.conf

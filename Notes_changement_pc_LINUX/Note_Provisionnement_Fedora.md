@@ -161,6 +161,54 @@ Pour voir un log : `less /tmp/setup_<type>_<pkg>_<timestamp>.log`
 Les logs des installs **réussies** sont supprimés à la volée (pas de pollution
 dans `/tmp`). Seuls les logs d'échec sont conservés.
 
+## Sauvegarde du home (`backup-home`)
+
+`setup.sh` réinstalle les logiciels, pas les données personnelles. `backup-home`
+sauvegarde ce qu'il ne recrée pas : `.ssh`, `.gnupg`, `.var` (données flatpak,
+caches exclus), `.claude`, et tous les fichiers cachés à la racine du home
+(`.bashrc`, `.gitconfig*`, `.git-credentials`, `.claude.json`…). Le reste
+(Dropbox, `code/`, navigateurs, IDE) est déjà synchronisé ailleurs.
+
+**À lancer avant chaque montée de version majeure de Fedora** (et quand on veut).
+
+```bash
+backup-home              # sauvegarde + copie cloud (~quelques minutes)
+backup-home --restore    # récupère le dernier snapshot dans ~/backup-home-restore-<date>/
+```
+
+Fonctionnement :
+
+- Outil **restic** (paquet dnf, installé par `setup.sh`) : snapshots versionnés
+  (10 gardés), incrémentaux, **chiffrés côté PC**.
+- Dépôt sur le HDD externe du serveur, en SFTP. Le script déverrouille/monte le
+  HDD via le hook du serveur, puis le démonte. Il refuse de tourner pendant
+  une sauvegarde vzdump.
+- Le serveur synchronise ensuite le dépôt vers un remote cloud chiffré (rclone).
+- Paramètres de la machine : `~/.config/backup-home.conf`, **hors dépôt**
+  (dépôt public), modèle dans `backup-home.conf.example`.
+- Mot de passe restic : `~/.config/restic/password` (chmod 600). **Original dans
+  Bitwarden**, entrée « restic backup-home », avec les valeurs du `.conf` en notes.
+  Sans ce mot de passe, la sauvegarde est irrécupérable.
+
+### Restaurer sur un PC neuf
+
+1. `bootstrap.sh` puis `setup.sh` (installe restic + l'alias `backup-home`).
+2. Recréer depuis Bitwarden `~/.config/backup-home.conf` (à partir de
+   `backup-home.conf.example`) et `~/.config/restic/password` (`chmod 600`).
+3. **Accès SSH au serveur** : l'ancienne clé est *dans* la sauvegarde. Générer
+   une nouvelle clé (`ssh-keygen -t ed25519`), puis l'ajouter à
+   `/root/.ssh/authorized_keys` du serveur via le **Shell de l'interface web
+   Proxmox** (mot de passe root dans Bitwarden).
+4. `backup-home --restore`, puis la commande `rsync` affichée en fin de script
+   (d'abord avec `--dry-run`). Les fichiers sont restaurés à leur chemin
+   d'origine, droits compris.
+
+**Dernier recours (serveur perdu)** : la copie cloud. Recréer le remote rclone
+chiffré (clés rclone crypt dans Bitwarden), puis
+`restic -r rclone:<remote>:restic-workstation restore latest --target <dossier>`.
+
+---
+
 ## Provisionner avec Claude Code (boucle de réparation)
 
 Le bootstrap installe Claude Code pour qu'il **corrige les erreurs du provisioning

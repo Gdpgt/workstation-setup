@@ -116,6 +116,9 @@ DNF_PACKAGES=(
     #   de GNOME du systeme. L'ACTIVATION se fait dans install_gnome_extensions().
     'gnome-shell-extension-appindicator'
 
+    # --- Sauvegarde ---
+    'restic'             # utilise par backup-home.sh (alias 'backup-home')
+
     # --- Steam (necessite RPM Fusion nonfree) ---
     'steam'
 
@@ -1296,6 +1299,35 @@ EOF
     log_ok "vpn-on / vpn-off ajoutes (reload : source ~/.bashrc)"
 }
 
+# 'backup-home' : sauvegarde restic ponctuelle du home (avant une montee de
+# version majeure). Le script lit ~/.config/backup-home.conf et le mot de passe
+# ~/.config/restic/password, a recreer depuis Bitwarden (non poses ici).
+# Marqueur propre, meme raison que configure_db_aliases.
+
+configure_backup_alias() {
+    section "Alias de sauvegarde (backup-home)"
+
+    local bashrc="$HOME/.bashrc"
+    local marker='# workstation-setup: backup alias'
+
+    if grep -qF "$marker" "$bashrc" 2>/dev/null; then
+        log_ok "Alias backup-home deja present dans ~/.bashrc"
+        return
+    fi
+
+    log_info "Ajout de backup-home dans ~/.bashrc"
+    cat >> "$bashrc" <<'EOF'
+
+# workstation-setup: backup alias
+# Sauvegarde restic du home (cles, dotfiles, .var, .claude) avant une maj majeure.
+# 'backup-home --restore' pour recuperer le dernier snapshot.
+alias backup-home="$HOME/code/workstation-setup/Notes_changement_pc_LINUX/backup-home.sh"
+EOF
+    [[ -f $HOME/.config/backup-home.conf ]] \
+        || log_warn "~/.config/backup-home.conf absent : cf. backup-home.conf.example"
+    log_ok "backup-home ajoute (reload : source ~/.bashrc)"
+}
+
 # ============================================================
 # Detection GPU/CPU (vendor) + paquets hardware adaptes
 # ============================================================
@@ -2084,6 +2116,7 @@ main() {
     configure_shell_aliases
     configure_db_aliases
     configure_vpn_aliases
+    configure_backup_alias
     configure_hardware_optimization
     configure_keyboard
     configure_fingerprint
