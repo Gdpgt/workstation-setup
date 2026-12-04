@@ -1810,7 +1810,7 @@ configure_keyboard() {
 # Format de chaque entree : "id:uuid:nom_affiche"
 
 GNOME_EXTENSIONS=(
-    "779:clipboard-indicator@tudmotu.com:Clipboard Indicator"
+    "4839:clipboard-history@alexsaveau.dev:Clipboard History"
 )
 
 # Extensions fournies par un paquet dnf (gnome-shell-extension-*), PAS par
@@ -1824,7 +1824,7 @@ GNOME_EXTENSIONS_ENABLE_ONLY=(
 )
 
 install_gnome_extensions() {
-    section "Extensions GNOME (Clipboard Indicator, AppIndicator, ...)"
+    section "Extensions GNOME (Clipboard History, AppIndicator, ...)"
 
     if ! command -v pipx >/dev/null 2>&1; then
         log_warn "pipx absent (devrait etre dans DNF_PACKAGES) : etape sautee"
@@ -2045,13 +2045,14 @@ print_manual_steps() {
 
   [ ] Steam           : 1er lancement va DL ~200 MB de runtimes Proton.
 
-  [ ] Extensions GNOME: si Clipboard Indicator n'apparait pas dans la barre
+  [ ] Extensions GNOME: si Clipboard History n'apparait pas dans la barre
                         du haut (icone presse-papier) apres un peu d'attente :
                           - Deconnecte/reconnecte ta session GNOME
                           - Relance ./setup.sh (idempotent : completera l'enable)
-                        Raccourci par defaut : Super+V pour afficher l'historique.
-                        Configurable dans Settings > Extensions > Clipboard
-                        Indicator > Settings.
+                        Raccourci par defaut : Super+Shift+V pour afficher
+                        l'historique (Super+V est pris par GNOME : notifications).
+                        Configurable dans Extensions > Clipboard History >
+                        Parametres.
 
 EOF
 }

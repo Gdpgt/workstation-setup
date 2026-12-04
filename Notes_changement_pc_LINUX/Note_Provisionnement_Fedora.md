@@ -97,7 +97,7 @@ Le script fait, dans l'ordre :
     selon le vendor (Intel / nvidia ; rien pour AMD)
 16. **Configuration clavier** : layout `fr+oss` (French alt.) + shift-lock sur Caps Lock
 17. **Biométrie** : active le PAM empreinte (authselect) si capteur détecté
-18. **Extensions GNOME** : via `gext` (pipx). Clipboard Indicator (install +
+18. **Extensions GNOME** : via `gext` (pipx). Clipboard History (install +
     enable depuis EGO) ; AppIndicator Support (enable seul — l'extension vient
     du paquet dnf `gnome-shell-extension-appindicator`, pas d'EGO, pour rester
     en phase avec GNOME)
@@ -742,14 +742,16 @@ gsettings set org.gnome.desktop.input-sources xkb-options "['caps:shiftlock']"
 > d'autres options manuellement (genre `terminate:ctrl_alt_bksp`), le
 > prochain run du script les écrasera. À adapter si besoin.
 
-## ⚠️ Cas particulier : Extensions GNOME (Clipboard Indicator + AppIndicator)
+## ⚠️ Cas particulier : Extensions GNOME (Clipboard History + AppIndicator)
 
 Le script installe **`gnome-extensions-cli`** (alias `gext`) via `pipx`, puis
 gère deux familles d'extensions :
 
-1. **Clipboard Indicator** — installée *et* activée via gext depuis
+1. **Clipboard History** — installée *et* activée via gext depuis
    extensions.gnome.org (EGO). Historique du presse-papier dans la barre du
-   haut, raccourci par défaut `Super+V`.
+   haut, raccourci par défaut `Super+Shift+V` (`Super+V` est déjà pris par
+   GNOME pour la liste des notifications, `toggle-message-tray`). L'historique
+   est stocké dans `~/.cache/clipboard-history@alexsaveau.dev`.
 2. **AppIndicator Support** — activée *seulement* via gext, car l'extension
    elle-même est fournie par le paquet dnf `gnome-shell-extension-appindicator`
    (voir plus bas le pourquoi). C'est elle qui fournit le systray dont Dropbox
@@ -770,13 +772,13 @@ gère deux familles d'extensions :
   - Le script log un `[!] WARN` non-bloquant qui te dit la marche à suivre :
     déconnecte/reconnecte ta session, puis relance `./setup.sh` (idempotent,
     il complétera juste l'enable).
-  - Vaut pour les **deux** familles (Clipboard Indicator ET AppIndicator).
+  - Vaut pour les **deux** familles (Clipboard History ET AppIndicator).
 - **Install (EGO via gext) vs enable seul (paquet dnf)** : deux cas distincts,
   d'où deux tableaux dans `setup.sh`.
   - La plupart des extensions ne sont **pas** packagées par Fedora ; elles
     sont distribuées via [extensions.gnome.org](https://extensions.gnome.org).
     `gext` parle directement à ce service via DBus, pareil que le site web
-    mais scriptable. C'est le cas de Clipboard Indicator → `GNOME_EXTENSIONS`
+    mais scriptable. C'est le cas de Clipboard History → `GNOME_EXTENSIONS`
     (install + enable).
   - **MAIS** certaines extensions **sont** packagées par Fedora, dont
     AppIndicator (`gnome-shell-extension-appindicator`). Pour celles-là, on
@@ -792,6 +794,13 @@ gère deux familles d'extensions :
   `/usr/share`, donc `gnome-extensions info` échouerait alors que le paquet
   dnf est bel et bien installé → faux négatif "paquet manquant" qui sauterait
   l'activation à tort.
+- **Montée de version majeure de GNOME (ex. 50 → 51)** : une extension EGO
+  qui ne déclare pas encore la nouvelle version dans son `shell-version`
+  passe en `State: OUT OF DATE` et n'est plus chargée (symptôme : son
+  raccourci ne répond plus). Diagnostic : `gnome-extensions info <uuid>`.
+  Correctif : `gext update` (ou réinstaller depuis EGO), puis
+  **déconnexion/reconnexion** (Wayland, cf. plus haut). Les extensions dnf
+  (AppIndicator) suivent la mise à jour système et ne sont pas concernées.
 
 **Pour ajouter d'autres extensions** :
 - Depuis EGO : éditer le tableau `GNOME_EXTENSIONS` dans `setup.sh`, au format
@@ -1065,8 +1074,8 @@ home, tu perds ces paquets — pas grave, le script les réinstalle.
 
 - **`gnome-extensions-cli`** (`gext`) installé via pipx avec `--system-site-packages`
 - Extensions GNOME installées :
-  - **Clipboard Indicator** (`clipboard-indicator@tudmotu.com`, ID 779)
-    — historique du presse-papier, raccourci `Super+V` par défaut
+  - **Clipboard History** (`clipboard-history@alexsaveau.dev`, ID 4839)
+    — historique du presse-papier, raccourci `Super+Shift+V` par défaut
 
 ### Manuel (non scriptable)
 
@@ -1232,6 +1241,16 @@ différente (`--add-repo` au lieu de `addrepo`). À adapter si besoin.
 ---
 
 ## Changelog du script
+
+- **2026-12-04** — Clipboard Indicator → Clipboard History :
+  - `GNOME_EXTENSIONS` : `clipboard-indicator@tudmotu.com` (ID 779) remplacée
+    par `clipboard-history@alexsaveau.dev` (ID 4839), l'extension réellement
+    utilisée sur le poste. Raccourci `Super+Shift+V` (`Super+V` = notifications
+    GNOME). Checklist de fin et note mises à jour.
+  - Nouveau gotcha documenté : après la montée GNOME 50 → 51 (Fedora 45),
+    l'extension était `OUT OF DATE` (v44 limitée à GNOME ≤ 50). Mise à jour
+    en v55 depuis EGO + reconnexion.
+  - Non testé via un run de `setup.sh`.
 
 - **2026-12-04** — Dictée vocale vers devbox (`voice-relay`) :
   - **Nouveaux `voice-relay.sh` / `voice-to-tmux.sh`** + `configure_voice_relay`
