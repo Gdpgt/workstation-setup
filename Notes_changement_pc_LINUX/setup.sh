@@ -135,6 +135,7 @@ DNF_PACKAGES=(
 # ---- Flatpak apps (Flathub) ------------------------------------------------
 FLATPAK_APPS=(
     'com.usebruno.Bruno'                          # Bruno - API client
+    'com.getpostman.Postman'                      # Postman - API client
     'com.stremio.Stremio'                         # Stremio
     # IntelliJ IDEA Community a ete RETIRE (2026-05-23) : le Flatpak est
     # sandboxe et ne voit pas les JDK Temurin installes via SDKMAN, ni Maven,

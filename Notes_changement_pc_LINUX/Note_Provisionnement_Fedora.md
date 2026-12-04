@@ -64,7 +64,7 @@ Le script fait, dans l'ordre :
    (`fprintd`, `fprintd-pam`, `tpm2-tools`)
 6. **Paquets hardware (selon GPU détecté)** : Intel / AMD (swap freeworld) /
    NVIDIA (manuel) — cf. `install_hardware_packages()`
-7. **Flathub + apps Flatpak** : Bruno, Stremio, MongoDB Compass, DBeaver, GIMP,
+7. **Flathub + apps Flatpak** : Bruno, Postman, Stremio, MongoDB Compass, DBeaver, GIMP,
    Amberol (lecteur audio minimaliste, boucle une piste)
 8. **JetBrains Toolbox** : install native via tarball officiel (gère ensuite IDEA Community, DataGrip, etc.)
 9. **SDKMAN + JDKs Temurin** (17, 21, 25) + Maven, puis
@@ -911,6 +911,7 @@ home, tu perds ces paquets — pas grave, le script les réinstalle.
 | App | Application ID |
 |---|---|
 | Bruno | `com.usebruno.Bruno` |
+| Postman | `com.getpostman.Postman` |
 | Stremio | `com.stremio.Stremio` |
 | MongoDB Compass | `com.mongodb.Compass` |
 | DBeaver Community | `io.dbeaver.DBeaverCommunity` |
