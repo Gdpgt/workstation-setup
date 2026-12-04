@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 set -euo pipefail
 host=${1:-devbox}
-remote() { ssh -o BatchMode=yes -o ConnectTimeout=5 "$host" "$@"; }
+remote() { ssh -n -o BatchMode=yes -o ConnectTimeout=5 "$host" "$@"; }
 
 mapfile -t sessions < <(remote tmux list-sessions -F "'#{session_name}'")
 (( ${#sessions[@]} )) || { echo "Aucune session tmux sur $host" >&2; exit 1; }
