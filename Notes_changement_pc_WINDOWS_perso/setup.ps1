@@ -984,6 +984,48 @@ if (-not (Test-Path $launchSource)) {
 }
 
 # ============================================================
+# Dictee vocale vers devbox (voice-relay)
+# ============================================================
+#
+# Meme strategie que launch-apps : scripts versionnes copies dans
+# %LOCALAPPDATA%\VoiceRelay\ (reecrits a chaque run), dossier ajoute au PATH
+# utilisateur -> 'voice-relay' marche depuis cmd, Windows PowerShell et pwsh sans
+# profil. Les .ps1 ont des noms distincts des .cmd : 'voice-relay' ne doit
+# resoudre que le .cmd (sinon PowerShell peut prendre le .ps1 et buter sur
+# l'execution policy).
+
+Write-Section "Dictee vocale (voice-relay)"
+
+$voiceFiles = 'voice-relay.cmd', 'voice-to-tmux.cmd', 'Invoke-VoiceRelay.ps1', 'Send-VoiceToTmux.ps1'
+try {
+    $voiceDir = Join-Path $env:LOCALAPPDATA 'VoiceRelay'
+    New-Item -ItemType Directory -Path $voiceDir -Force | Out-Null
+    foreach ($file in $voiceFiles) {
+        Copy-Item -Path (Join-Path $PSScriptRoot $file) -Destination $voiceDir -Force -ErrorAction Stop
+    }
+    Write-Ok "Scripts copies : $voiceDir"
+
+    # Lecture/ecriture brute du registre : [Environment]::SetEnvironmentVariable
+    # reecrirait le PATH en REG_SZ, en developpant les %VARIABLES% existantes.
+    $rawPath = (Get-Item 'HKCU:\Environment').GetValue('Path', '', 'DoNotExpandEnvironmentNames')
+    $entries = @($rawPath -split ';' | Where-Object { $_ })
+    if ($entries -contains $voiceDir) {
+        Write-Ok "Dossier deja dans le PATH utilisateur"
+    } else {
+        Set-ItemProperty -Path 'HKCU:\Environment' -Name 'Path' -Type ExpandString `
+            -Value (($entries + $voiceDir) -join ';') -ErrorAction Stop
+        Write-Ok "Ajoute au PATH utilisateur (redemarrer VS Code / le terminal)"
+    }
+    # Variable sans autre usage : l'ecrire via l'API .NET diffuse WM_SETTINGCHANGE,
+    # pour que les terminaux ouverts ensuite voient le nouveau PATH.
+    [Environment]::SetEnvironmentVariable('VOICE_RELAY_HOME', $voiceDir, 'User')
+} catch {
+    $msg = $_.Exception.Message
+    Write-Err "voice-relay : $msg"
+    Register-Failure -Type 'pwsh' -Package 'voice-relay' -Reason $msg
+}
+
+# ============================================================
 # Variables d'environnement
 # ============================================================
 

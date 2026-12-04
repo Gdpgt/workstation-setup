@@ -184,6 +184,53 @@ seul agent harness partagé :
   - Quand le package sera dispo (probablement `Google.AntigravityIDE`),
     décommenter la ligne dans `$WingetPackages`
 
+## Dictée vocale vers devbox (`voice-relay`)
+
+En VS Code Remote-SSH, le terminal tourne sur devbox, qui n'a pas de micro : `/voice`
+y est inutilisable. `voice-relay` fait la dictée dans un Claude **local** (Windows) et
+pousse le texte dans le prompt du Claude distant, dans la fenêtre tmux choisie.
+Même outil que côté Fedora (cf. Note Fedora pour le principe et le piège ssh).
+
+**Pré-requis** : Claude Code installé, `ssh devbox` sans mot de passe (clé, via
+Tailscale) **déjà fait une fois à la main** (clé d'hôte acceptée ; service
+`ssh-agent` démarré si la clé a une passphrase), accès micro autorisé
+(Paramètres › Confidentialité et sécurité › Microphone › « Autoriser les
+applications de bureau »).
+
+### Installation
+
+Faite par `setup.ps1` (section « Dictee vocale ») : copie de `voice-relay.cmd`,
+`voice-to-tmux.cmd`, `Invoke-VoiceRelay.ps1` et `Send-VoiceToTmux.ps1` dans
+`%LOCALAPPDATA%\VoiceRelay\`, dossier ajouté au **PATH utilisateur**. La commande
+marche depuis cmd, Windows PowerShell et pwsh, sans profil à modifier. Relancer
+`setup.ps1` après un `git pull` pour mettre à jour. **Redémarrer VS Code** ensuite
+(ses terminaux héritent de l'ancien PATH).
+
+### Utilisation
+
+1. Ouvrir un terminal **local** : dans la fenêtre Remote-SSH, `Ctrl+Shift+P` →
+   « Terminal: Create New Integrated Terminal (Local) ».
+2. `voice-relay` (ou `voice-relay <hôte>`), choisir la session puis la fenêtre.
+3. Dans le Claude local : `/voice`, dicter, puis **Ctrl+G** → le texte arrive dans le
+   prompt distant, **non validé**. Si ssh échoue, il est copié dans le presse-papier.
+4. Changer de cible : `/exit` et relancer.
+
+Spécificités Windows :
+
+- Les `.cmd` lancent **pwsh 7** s'il est présent, sinon Windows PowerShell 5.1.
+  Les `.ps1` ont des noms distincts des `.cmd` : `voice-relay` ne résout que le
+  `.cmd` (sinon PowerShell pourrait prendre le `.ps1` et buter sur l'execution policy).
+- `$EDITOR` = `voice-to-tmux.cmd`, nom nu résolu via le PATH : ni espace, ni
+  argument, ni backslash à interpréter par le shell qui lance l'éditeur.
+- Scripts `.ps1` en **ASCII** : Windows PowerShell 5.1 lit l'UTF-8 sans BOM en ANSI.
+- `Send-VoiceToTmux.ps1` envoie le texte à ssh depuis un fichier temp UTF-8
+  (`Start-Process -RedirectStandardInput`) : le pipe natif de PS 5.1 ré-encode en
+  ASCII et perdrait les accents. Sortie de ssh décodée en UTF-8 dans
+  `Invoke-VoiceRelay.ps1` (noms de session accentués).
+- PATH modifié en brut dans `HKCU\Environment` (REG_EXPAND_SZ préservé).
+
+---
+
 ## Provisionner avec Claude Code (boucle de réparation)
 
 Le bootstrap installe Claude Code pour qu'il **corrige les erreurs du provisioning
@@ -533,6 +580,14 @@ de wipe.
 ---
 
 ## Changelog du script
+
+- **2026-12-04** — Dictée vocale vers devbox (`voice-relay`) :
+  - **Nouveaux `voice-relay.cmd` / `voice-to-tmux.cmd` / `Invoke-VoiceRelay.ps1` /
+    `Send-VoiceToTmux.ps1`** + section « Dictee vocale » dans `setup.ps1`
+    (copie dans `%LOCALAPPDATA%\VoiceRelay\`, ajout au PATH utilisateur).
+  - **Non testé sur Windows** au moment de l'écriture (écrit depuis Fedora) : premier
+    essai sur le PC pro. Point à confirmer : Claude Code lance bien
+    `voice-to-tmux.cmd` comme `$EDITOR` et attend sa fin.
 
 - **2026-11-24** — Applis au démarrage de session :
   - **Nouveau `launch-apps.ps1`** + section « Applis au demarrage » dans `setup.ps1` :
