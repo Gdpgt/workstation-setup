@@ -302,7 +302,7 @@ opt-in comme `-EnrollTpm`) :
   déjà locaux). Sauvegarde `.bak` créée **une seule fois**, écriture UTF-8 sans BOM ;
 - passe le service en **Manual** et l'arrête (la config s'applique donc au prochain démarrage).
 
-Ensuite, dans un **nouveau** PowerShell (profil rechargé) :
+Ensuite, dans un **nouveau** PowerShell USER (profil rechargé) :
 
 ```powershell
 dbstart            # les 3 bases      | dbstart pg    | dbstart mysql | dbstart mongo
@@ -322,6 +322,7 @@ L'install winget unattended utilise les valeurs par défaut, dont le mot de pass
 SUPERUSER `postgres`. À changer immédiatement après l'install :
 
 ```powershell
+# PowerShell USER
 # Ouvrir psql en tant que postgres (mot de passe : postgres)
 psql -U postgres
 
@@ -484,16 +485,27 @@ ALTER USER postgres WITH PASSWORD '<nouveau_mdp>';
   (avec une alternative native pour Claude Code, voir plus haut).
 - **PowerShellGet** pour les modules PowerShell purs (posh-git).
 
-## Maintenance (1× par mois)
+## Maintenance (1× par trimestre)
 
-> ⚠️ **Contrairement à Fedora, ce rythme mensuel est réellement nécessaire ici.**
+> ⚠️ **Contrairement à Fedora, cette passe manuelle est réellement nécessaire ici.**
 > Sur Fedora, GNOME Software prend en charge dnf + Flatpak + metadata firmware
 > tout seul (cf. la section Maintenance de la note Fedora). Sous Windows il n'y a
 > aucun équivalent : **Windows Update ne met à jour ni les paquets Winget de la
 > source community, ni quoi que ce soit installé par Scoop.** Il ne couvre que
 > l'OS, les drivers et Defender.
 
+**Toutes les commandes du bloc ci-dessous se lancent en PowerShell USER (pas
+admin).** Aucune n'est à lancer en PowerShell ADMIN :
+
+- `winget upgrade --all` : accepter les prompts UAC des applis installées pour
+  toute la machine.
+- `scoop` : les installs sont en user-space (`~/scoop/`).
+- `npm update -g` : Node vient de Scoop, donc user-space aussi.
+- `Update-Module` : les modules sont installés par `setup.ps1` en
+  `-Scope CurrentUser`.
+
 ```powershell
+# PowerShell USER
 winget upgrade --all
 scoop update *
 scoop cleanup *   # supprime les anciennes versions : 'scoop update' les CONSERVE
@@ -539,7 +551,7 @@ Update-Module     # pour posh-git et autres modules PowerShell
 > C'est la différence majeure avec Fedora, où VSCode vient d'un repo dnf tiers et
 > monte donc tout seul avec le reste du système.
 
-> 💡 **`yt-dlp` mérite mieux que du mensuel** : il casse dès que YouTube change
+> 💡 **`yt-dlp` mérite mieux que du trimestriel** : il casse dès que YouTube change
 > son extracteur. En cas d'erreur de DL, réflexe : `scoop update yt-dlp`.
 
 > 💡 **PowerShell 7** (`Microsoft.PowerShell`) est le cas limite : il peut
@@ -563,7 +575,7 @@ d'OEM y publient leur firmware), soit par l'outil constructeur (MyASUS, Dell
 Update…). Rien à scripter, mais voir l'avertissement BitLocker juste en dessous.
 
 > ⚠️ Avant une MAJ firmware connue, si BitLocker TPM+PIN est actif :
-> `Suspend-BitLocker -RebootCount 1` (évite l'écran de récupération au reboot).
+> `Suspend-BitLocker -RebootCount 1` en PowerShell ADMIN (évite l'écran de récupération au reboot).
 
 ## Avant de quitter ce PC (migration future)
 
@@ -571,6 +583,7 @@ Update…). Rien à scripter, mais voir l'avertissement BitLocker juste en desso
 au script :
 
 ```powershell
+# PowerShell USER
 winget export -o winget-current.json
 scoop export > scoop-current.json
 Get-InstalledModule | Select-Object Name, Version | Export-Csv pwsh-modules.csv
